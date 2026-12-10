@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 550" width="840" height="550"><rect width="840" height="550" fill="#f3f5f7"/><g font-family="DejaVu Sans,Arial,sans-serif" fill="#1c3349"><g transform="translate(16 16)"><rect width="396" height="251" rx="20" fill="white"/><text x="22" y="31" font-size="15" font-weight="bold">1 · Лесная тропа</text><g transform="translate(128 43) scale(2.18)"><circle cx="32" cy="32" r="31" fill="#d7efdf"/>
+<path d="m23 55 10-16 9 15" stroke="#163d3b" stroke-width="5" stroke-linecap="round" fill="none"/>
+<rect x="13" y="23" width="15" height="22" rx="5" fill="#df8947" stroke="#163d3b" stroke-width="2" transform="rotate(12 20 34)"/>
+<path d="M27 26q6-5 11 1l1 16-16-1Z" fill="#409779" stroke="#163d3b" stroke-width="2"/>
+<path d="m49 29-3 25M34 29l6 7 8-3" stroke="#163d3b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="35" cy="19" r="7" fill="#ffcc93" stroke="#163d3b" stroke-width="2"/>
+<path d="M27 20q-2-13 9-12 5 1 6 8l6 1-1 2-14-1-2 6Z" fill="#163d3b"/>
+<circle cx="38" cy="20" r="1" fill="#163d3b"/>
+<path d="m26 26 13 1-5 6Z" fill="#fff3cb"/>
+</g><g transform="translate(115 199) scale(.56)"><circle cx="32" cy="32" r="31" fill="#d7efdf"/>
+<path d="m23 55 10-16 9 15" stroke="#163d3b" stroke-width="5" stroke-linecap="round" fill="none"/>
+<rect x="13" y="23" width="15" height="22" rx="5" fill="#df8947" stroke="#163d3b" stroke-width="2" transform="rotate(12 20 34)"/>
+<path d="M27 26q6-5 11 1l1 16-16-1Z" fill="#409779" stroke="#163d3b" stroke-width="2"/>
+<path d="m49 29-3 25M34 29l6 7 8-3" stroke="#163d3b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="35" cy="19" r="7" fill="#ffcc93" stroke="#163d3b" stroke-width="2"/>
+<path d="M27 20q-2-13 9-12 5 1 6 8l6 1-1 2-14-1-2 6Z" fill="#163d3b"/>
+<circle cx="38" cy="20" r="1" fill="#163d3b"/>
+<path d="m26 26 13 1-5 6Z" fill="#fff3cb"/>
+</g><text x="160" y="224" font-size="21" font-weight="bold">Wayfarer</text></g><g transform="translate(428 16)"><rect width="396" height="251" rx="20" fill="white"/><text x="22" y="31" font-size="15" font-weight="bold">2 · Вместе</text><g transform="translate(128 43) scale(2.18)"><circle cx="32" cy="32" r="31" fill="#ffebd1"/><g transform="translate(-2 1) scale(.85)"><path d="m23 55 10-16 9 15" stroke="#243d49" stroke-width="5" stroke-linecap="round" fill="none"/>
+<rect x="13" y="23" width="15" height="22" rx="5" fill="#bf4629" stroke="#253d49" stroke-width="2" transform="rotate(12 20 34)"/>
+<path d="M27 26q6-5 11 1l1 16-16-1Z" fill="#f56432" stroke="#253d49" stroke-width="2"/>
+<path d="M34 29l6 7 6-5" stroke="#243d49" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="35" cy="19" r="7" fill="#ffcc93" stroke="#243d49" stroke-width="2"/>
+<path d="M27 20q-2-13 9-12 5 1 6 8l6 1-1 2-14-1-2 6Z" fill="#183948"/>
+<circle cx="38" cy="20" r="1" fill="#183948"/>
+<path d="m26 26 13 1-5 6Z" fill="#fff3cb"/>
+</g>
+<g transform="translate(5 3) scale(.87)" stroke="#233e47" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" fill="none"><path d="M42 46q-5-2-4-7m6 6-2 7m9-7 3 6"/><path fill="#233e47" d="M42 43h7l3-6 2-3 1 4 5 1-2 3h-3l-2 5H42Z"/></g><path d="m48 39 5 2" stroke="#ff6439" stroke-width="2"/></g><g transform="translate(115 199) scale(.56)"><circle cx="32" cy="32" r="31" fill="#ffebd1"/><g transform="translate(-2 1) scale(.85)"><path d="m23 55 10-16 9 15" stroke="#243d49" stroke-width="5" stroke-linecap="round" fill="none"/>
+<rect x="13" y="23" width="15" height="22" rx="5" fill="#bf4629" stroke="#253d49" stroke-width="2" transform="rotate(12 20 34)"/>
+<path d="M27 26q6-5 11 1l1 16-16-1Z" fill="#f56432" stroke="#253d49" stroke-width="2"/>
+<path d="M34 29l6 7 6-5" stroke="#243d49" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="35" cy="19" r="7" fill="#ffcc93" stroke="#243d49" stroke-width="2"/>
+<path d="M27 20q-2-13 9-12 5 1 6 8l6 1-1 2-14-1-2 6Z" fill="#183948"/>
+<circle cx="38" cy="20" r="1" fill="#183948"/>
+<path d="m26 26 13 1-5 6Z" fill="#fff3cb"/>
+</g>
+<g transform="translate(5 3) scale(.87)" stroke="#233e47" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" fill="none"><path d="M42 46q-5-2-4-7m6 6-2 7m9-7 3 6"/><path fill="#233e47" d="M42 43h7l3-6 2-3 1 4 5 1-2 3h-3l-2 5H42Z"/></g><path d="m48 39 5 2" stroke="#ff6439" stroke-width="2"/></g><text x="160" y="224" font-size="21" font-weight="bold">Wayfarer</text></g><g transform="translate(16 283)"><rect width="396" height="251" rx="20" fill="white"/><text x="22" y="31" font-size="15" font-weight="bold">3 · Лёгкий шаг</text><g transform="translate(128 43) scale(2.18)"><circle cx="32" cy="32" r="31" fill="#204151"/><g fill="none" stroke="#ffedc7" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"><path d="M20 51l10-14 4-14 6 10 8-3M30 37l10 6 1 9"/><path d="m49 25-4 25" stroke-width="2.6"/></g><circle cx="37" cy="14.5" r="5.5" fill="#ffedc7"/><rect x="18" y="18" width="10" height="18" rx="4" fill="#ff8252" transform="rotate(16 23 27)"/></g><g transform="translate(115 199) scale(.56)"><circle cx="32" cy="32" r="31" fill="#204151"/><g fill="none" stroke="#ffedc7" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round"><path d="M20 51l10-14 4-14 6 10 8-3M30 37l10 6 1 9"/><path d="m49 25-4 25" stroke-width="2.6"/></g><circle cx="37" cy="14.5" r="5.5" fill="#ffedc7"/><rect x="18" y="18" width="10" height="18" rx="4" fill="#ff8252" transform="rotate(16 23 27)"/></g><text x="160" y="224" font-size="21" font-weight="bold">Wayfarer</text></g><g transform="translate(428 283)"><rect width="396" height="251" rx="20" fill="white"/><text x="22" y="31" font-size="15" font-weight="bold">4 · Север</text><g transform="translate(128 43) scale(2.18)"><circle cx="32" cy="32" r="31" fill="#d5e6f9"/>
+<path d="m23 55 10-16 9 15" stroke="#1d304e" stroke-width="5" stroke-linecap="round" fill="none"/>
+<rect x="13" y="23" width="15" height="22" rx="5" fill="#e69a3b" stroke="#1d304e" stroke-width="2" transform="rotate(12 20 34)"/>
+<path d="M27 26q6-5 11 1l1 16-16-1Z" fill="#5173b1" stroke="#1d304e" stroke-width="2"/>
+<path d="m49 29-3 25M34 29l6 7 8-3" stroke="#1d304e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="35" cy="19" r="7" fill="#ffcc93" stroke="#1d304e" stroke-width="2"/>
+<path d="M27 20q-2-13 9-12 5 1 6 8l6 1-1 2-14-1-2 6Z" fill="#1d304e"/>
+<circle cx="38" cy="20" r="1" fill="#1d304e"/>
+<path d="m26 26 13 1-5 6Z" fill="#fff3cb"/>
+</g><g transform="translate(115 199) scale(.56)"><circle cx="32" cy="32" r="31" fill="#d5e6f9"/>
+<path d="m23 55 10-16 9 15" stroke="#1d304e" stroke-width="5" stroke-linecap="round" fill="none"/>
+<rect x="13" y="23" width="15" height="22" rx="5" fill="#e69a3b" stroke="#1d304e" stroke-width="2" transform="rotate(12 20 34)"/>
+<path d="M27 26q6-5 11 1l1 16-16-1Z" fill="#5173b1" stroke="#1d304e" stroke-width="2"/>
+<path d="m49 29-3 25M34 29l6 7 8-3" stroke="#1d304e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<circle cx="35" cy="19" r="7" fill="#ffcc93" stroke="#1d304e" stroke-width="2"/>
+<path d="M27 20q-2-13 9-12 5 1 6 8l6 1-1 2-14-1-2 6Z" fill="#1d304e"/>
+<circle cx="38" cy="20" r="1" fill="#1d304e"/>
+<path d="m26 26 13 1-5 6Z" fill="#fff3cb"/>
+</g><text x="160" y="224" font-size="21" font-weight="bold">Wayfarer</text></g></g></svg>
