@@ -74,7 +74,7 @@ function fit(){let p=data.places;if(!p.length)return world();if(p.length===9&&p.
 function resize(){map.invalidateSize();map.setMinZoom(Math.ceil(Math.log2(Math.max(map.getSize().x,map.getSize().y)/256)*4)/4);schedule()}
 resize();overview();map.on('move resize zoom',schedule);window.onresize=resize
 function toast(s){clearTimeout(timer);$('msg').textContent=s;timer=setTimeout(()=>$('msg').textContent='',4200)}
-function save(){if(!db)return toast('Хранилище недоступно. Скачайте копию.');let t=db.transaction('maps','readwrite');t.objectStore('maps').put(data,'v1');t.onabort=()=>toast('Не удалось сохранить. Скачайте копию карты.')}
+function save(goal){if(!db)return toast('Хранилище недоступно. Скачайте копию.');let t=db.transaction('maps','readwrite');t.objectStore('maps').put(data,'v1');if(goal)t.oncomplete=()=>wayfarerGoal(goal);t.onabort=()=>toast('Не удалось сохранить. Скачайте копию карты.')}
 function path(lines,close=true){let p=new Path2D();for(let line of lines){line.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));if(close)p.closePath()}return p}
 async function json(n){return (await fetch(n+'.json')).json()}
 async function init(){
@@ -176,7 +176,7 @@ const modal=$('modal'),find=id=>data.places.find(p=>p.id===id),seen=()=>data.pla
 function show(t,s){modal.innerHTML='<div class="row"><h2>'+esc(t)+'</h2>'+btn(ic('x'),'modal.close()')+'</div>'+s;if(!modal.open)modal.showModal();modal.scrollTop=0;icons()}
 modal.onclick=e=>{if(e.target===modal&&e.target.closest('dialog')&&!modal.matches(':hover'))modal.close()}
 function plural(n,a,b,c){return n%100>=11&&n%100<=14?c:n%10===1?a:n%10>=2&&n%10<=4?b:c}
-function render(store=true){
+function render(store=true,goal){
 if(districts.ready)districts.update(data.places)
 let n=seen().length,k=new Set(seen().map(p=>p.c).filter(Boolean)).size,m=data.routes.length
 $('summary').innerHTML=[['map-pin',n,plural(n,'место','места','мест')],['globe',k,plural(k,'страна','страны','стран')],['route',m,plural(m,'маршрут','маршрута','маршрутов')]].map(([i,a,b])=>'<span>'+ic(i)+'<b>'+a+'</b>'+b+'</span>').join('')
@@ -184,7 +184,7 @@ $('tabs').innerHTML=['Посещены','В планах'].map((v,i)=>btn(v+' <b
 $('list').innerHTML=data.places.map((p,i)=>p.wish!==wish?'':btn((p.photos.length?'<img class="thumb" src="'+esc(p.photos[0])+'">':'<span class="thumb">'+ic('map-pin')+'</span>')+'<span><strong>'+esc(p.name)+'</strong><span class="sub">'+esc(country(p.c))+'</span></span><span class="date">'+(p.date?new Date(p.date+'T12:00').toLocaleDateString('ru',{day:'numeric',month:'short',year:'numeric'}).replace(' г.',''):ic('chevron-right'))+'</span>','focusPlace('+i+')','entry')).join('')||'<p>Найдите место через поиск или нажмите на карту.</p>'
 $('foot').innerHTML=data.places.some(p=>p.demo)?'Пример карты '+btn('Убрать пример','clearDemo()'):'Сохранение в браузере '+btn('Копия карты','exportsMenu()')
 $('legend').innerHTML='<i style="background:'+data.colors[3]+'"></i><span>Посещено</span><i style="background:'+data.colors[4]+'"></i><span>В планах</span><i style="width:24px;border-radius:0;height:0;border-top:2px dashed '+data.colors[5]+'"></i><span>Маршрут</span>'
-icons();schedule();if(store)save()}
+icons();schedule();if(store)save(goal)}
 function clean(){data.routes.forEach(r=>r.ids=r.ids.filter(find));data.routes=data.routes.filter(r=>r.ids.length>1)}
 function clearDemo(){show('Убрать пример?','<p>Удалятся демонстрационные места и маршрут. Ваши собственные отметки останутся.</p>'+btn('Убрать пример','removeDemo()','orange wide'))}
 function removeDemo(){data.places=data.places.filter(p=>!p.demo);data.routes=data.routes.filter(r=>!r.demo);clean();modal.close();render();home()}
@@ -239,7 +239,7 @@ let {lat,lng}=e.latlng,near=null,dist=Math.min(.12,14*360/(256*2**map.getZoom())
 let xy=map.project(e.latlng,8),g=document.createElement('canvas').getContext('2d'),idx=paths.findIndex(a=>g.isPointInPath(a,xy.x,xy.y,'evenodd'));edit({lat,lng,name:near?.[0]||$('q').value,c:near?.[2]||atlas[idx]?.[0]||'',wish,photos:[]})})
 let draft
 function edit(p){if(!codes)return toast('Карта загружается');draft=structuredClone(p);show(p.id?'Место на карте':'Добавить место','<form id="place">'+lab('Название','<input id="name" maxlength="90" required value="'+esc(p.name)+'">')+lab('Страна','<select id="code">'+opts([['','Без страны'],...Object.keys(codes).map(k=>[k,country(k)]).sort((a,b)=>a[1].localeCompare(b[1],'ru'))],p.c)+'</select>')+'<div class="flex">'+lab('Статус','<select id="status">'+opts([['0','Посещено'],['1','В планах']],p.wish?'1':'0')+'</select>')+lab('Дата поездки','<input type="date" id="date" value="'+esc(p.date)+'">')+'</div>'+lab('Впечатления','<textarea rows="3" id="notes" placeholder="Что запомнилось?">'+esc(p.notes)+'</textarea>')+'<div class="photos" id="photos"></div><p>'+p.lat.toFixed(5)+', '+p.lng.toFixed(5)+(p.demo?' · Изменённая запись станет вашей':'')+'</p><div class="row">'+(p.id?btn('Удалить','del()','danger'):'')+'<button id="submit" class="orange">Сохранить</button></div></form>');photos()
-$('place').onsubmit=e=>{e.preventDefault();let name=$('name').value.trim();if(!name)return;let v={...draft,id:p.id||uid(),demo:false,name,c:$('code').value,date:$('date').value,notes:$('notes').value,wish:$('status').value==='1'};if(p.id)Object.assign(p,v);else data.places.unshift(v);wish=v.wish;modal.close();render();$('list').scrollTop=0}}
+$('place').onsubmit=e=>{e.preventDefault();let name=$('name').value.trim();if(!name)return;let v={...draft,id:p.id||uid(),demo:false,name,c:$('code').value,date:$('date').value,notes:$('notes').value,wish:$('status').value==='1'};if(p.id)Object.assign(p,v);else data.places.unshift(v);wish=v.wish;modal.close();render(true,p.id?null:'place_added');$('list').scrollTop=0}}
 function photos(){$('photos').innerHTML=draft.photos.map((s,i)=>'<div><img src="'+esc(s)+'">'+btn('Убрать фото','draft.photos.splice('+i+',1);photos()','danger')+'</div>').join('')}
 function del(){if(confirm(draft.photos.length?'Удалить место и его фотографии?':'Удалить место?')){data.places=data.places.filter(p=>p.id!==draft.id);clean();modal.close();render()}}
 function distance(r){return Math.round(r.ids.slice(1).reduce((s,id,i)=>{let a=find(id),b=find(r.ids[i]);return s+map.distance([a.lat,a.lng],[b.lat,b.lng])},0)/1000)}
@@ -249,7 +249,7 @@ function route(i){trip=structuredClone(data.routes[i]||{name:'',ids:[]});show('�
 function steps(){$('steps').innerHTML=trip.ids.map((id,i)=>'<div class="row">'+(i+1)+'. '+esc(find(id).name)+'<section>'+(i?btn('↑','up('+i+')'):'')+btn('×','trip.ids.splice('+i+',1);steps()')+'</section></div>').join('')}
 function step(){if(trip.ids.at(-1)!==$ ('sel').value)trip.ids.push($('sel').value);steps()}
 function up(i){trip.ids.splice(i-1,0,trip.ids.splice(i,1)[0]);steps()}
-function finish(i){if(trip.ids.length<2)return alert('Добавьте минимум две остановки');trip.name=$('rname').value.trim()||'Моё путешествие';trip.demo=false;if(i<0)data.routes.push(trip);else data.routes[i]=trip;render();fit();routes()}
+function finish(i){if(trip.ids.length<2)return alert('Добавьте минимум две остановки');trip.name=$('rname').value.trim()||'Моё путешествие';trip.demo=false;if(i<0)data.routes.push(trip);else data.routes[i]=trip;render(true,'route_saved');fit();routes()}
 function dropRoute(i){if(confirm('Удалить маршрут?')){data.routes.splice(i,1);render();routes()}}
 function stats(){let a=seen(),counts={};for(let p of a)counts[p.c]=(counts[p.c]||0)+1;show('Статистика','<p>Посещено мест — '+a.length+' · В планах — '+(data.places.length-a.length)+'<br>Маршрутов — '+data.routes.length+'<br>По прямой между остановками — '+data.routes.reduce((s,r)=>s+distance(r),0).toLocaleString('ru')+' км</p><h3>Посещённые места по странам</h3>'+Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([c,n])=>'<div class="row">'+esc(country(c)||'Без страны')+'<progress max="'+a.length+'" value="'+n+'"></progress>'+n+'</div>').join('')+(a.some(p=>p.demo)?'<p>Включены места из примера.</p>':''))}
 const fonts=['M','Georgia','Arial','Verdana'],shapes=['Капля','Круг','Ромб','Звезда','Булавка']
@@ -295,7 +295,7 @@ function styles(){
  modal.classList.add('styling')
  show('Оформление',palettes()+'<div class="row"><strong>Подписи и значки</strong>'+btn('Сбросить','resetSizes()','muted')+'</div><div id="sliders">'+sliderRows()+'</div>'+'<div class="flex">'+lab('Шрифт','<select onchange="data.font=this.value;schedule()">'+opts(fonts.map(f=>[f,f==='M'?'Manrope':f]),data.font)+'</select>')+lab('Значок','<select onchange="data.shape=this.value;schedule()">'+opts(shapes.map(f=>[f,f]),data.shape)+'</select>')+'</div><label><input type="checkbox" '+(data.labels?'checked':'')+' onchange="data.labels=this.checked;schedule()"> Подписи моих мест</label><details><summary>Свои цвета</summary>'+colorControls()+'</details><p>На уровне улиц используется стандартное оформление OpenStreetMap.</p>'+btn('Готово','modal.close()','dark wide'));modal.onclose=()=>{modal.onclose=null;modal.classList.remove('styling');render()}}
 function theme(i){data.colors=Object.values(themes)[i].slice();styles();schedule()}
-function download(blob,file){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
+function download(blob,file){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file;a.click();if(file==='wayfarer.png')wayfarerGoal('png_download');if(file==='wayfarer.json')wayfarerGoal('backup_download');setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 function exportsMenu(){show('Экспорт карты','<p>В PNG попадёт видимая область без панели управления. Детализация улиц соответствует загруженной карте.</p><select id="size"><option>4000</option><option>6000</option><option>2400</option></select><p>Пикселей по длинной стороне</p>'+btn('Скачать PNG','png()','dark wide')+'<h3>Копия для переноса</h3><p>Данные хранятся только в этом браузере. Сохраните копию перед очисткой данных или сменой устройства.</p>'+btn('Скачать копию карты','backup()','muted wide')+lab('Восстановить из копии','<input type="file" accept=".json" onchange="restore(this.files[0])">')+'<p>Карта — Natural Earth, © OpenStreetMap contributors. Поиск — GeoNames CC BY 4.0. Фотографии примера — Unsplash.</p>')}
 function png(){if(!districts.ready||!paths||streets.isLoading())return alert('Дождитесь загрузки карты');let a=document.createElement('canvas'),{x,y}=map.getSize(),d=+$('size').value/Math.max(x,y);a.width=Math.round(x*d);a.height=Math.round(y*d);try{draw(a.getContext('2d'),d,true);a.toBlob(b=>b?download(b,'wayfarer.png'):alert('Выберите меньший размер'))}catch{alert('Не удалось экспортировать этот масштаб. Попробуйте отдалить карту.')}}
 async function backup(){let copy=structuredClone(data);for(let p of copy.places)for(let i in p.photos)if(!p.photos[i].startsWith('data:')){let blob=await (await fetch(p.photos[i])).blob();p.photos[i]=await new Promise(ok=>{let f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(blob)})}download(new Blob([JSON.stringify(copy)],{type:'application/json'}),'wayfarer.json')}
@@ -315,3 +315,108 @@ function toggleAppearance(){
  try{localStorage.setItem('wayfarer.theme',night?'night':'light')}catch{}
 }
 try{applyAppearance(localStorage.getItem('wayfarer.theme')==='night')}catch{}
+
+// Яндекс Метрика для Wayfarer
+const metricId = 115012509;
+const metricsChoice = 'wayfarer.metrics.v1';
+let metricsAllowed = false;
+
+function startWayfarerMetrics() {
+  if (metricsAllowed) return;
+  metricsAllowed = true;
+
+  window.ym = window.ym || function () {
+    (window.ym.a = window.ym.a || []).push(arguments);
+  };
+
+  if (!document.getElementById('wayfarer-metrika-script')) {
+    window.ym.l = Date.now();
+    const script = document.createElement('script');
+    script.id = 'wayfarer-metrika-script';
+    script.async = true;
+    script.src = 'https://mc.yandex.ru/metrika/tag.js';
+    document.head.append(script);
+  }
+
+  window.ym(metricId, 'init', {
+    clickmap: false,
+    trackLinks: false,
+    webvisor: false,
+    accurateTrackBounce: true
+  });
+}
+
+function wayfarerGoal(name) {
+  if (metricsAllowed) window.ym(metricId, 'reachGoal', name);
+}
+
+function chooseWayfarerMetrics(choice) {
+  try {
+    localStorage.setItem(metricsChoice, choice);
+  } catch {
+    // Если браузер запрещает хранение, выбор действует до закрытия страницы.
+  }
+
+  document.getElementById('metrics-choice')?.remove();
+
+  if (choice === 'yes') {
+    startWayfarerMetrics();
+  } else if (metricsAllowed) {
+    metricsAllowed = false;
+    window.ym(metricId, 'destruct');
+  }
+}
+
+function askWayfarerMetrics() {
+  if (document.getElementById('metrics-choice')) return;
+
+  const panel = document.createElement('section');
+  panel.id = 'metrics-choice';
+  panel.setAttribute('aria-label', 'Настройки аналитики');
+  panel.style.cssText = `
+    position: fixed; bottom: 16px; left: 12px; z-index: 2100;
+    box-sizing: border-box; width: min(360px, calc(100vw - 24px));
+    padding: 16px; border: 1px solid #cdd7de; border-radius: 12px;
+    background: #fff; color: #203449; box-shadow: 0 3px 20px #0003;
+  `;
+
+  panel.innerHTML = `
+    <strong>Разрешить Яндекс Метрику?</strong>
+    <p style="color:#33485c">
+      Метрика использует cookies для статистики посещений.
+      Когда вы добавляете место, сохраняете маршрут или скачиваете
+      карту, в событие передаётся только название действия.
+      Выбор можно изменить по ссылке «Аналитика» внизу карты.
+    </p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" data-choice="yes">Разрешить</button>
+      <button type="button" data-choice="no">Отказаться</button>
+    </div>
+  `;
+
+  panel.querySelectorAll('button').forEach(button => {
+    button.onclick = () => chooseWayfarerMetrics(button.dataset.choice);
+  });
+  document.body.append(panel);
+}
+
+if (['wayfarer-map.ru', 'www.wayfarer-map.ru'].includes(location.hostname)) {
+  const link = document.createElement('a');
+  link.href = '#analytics';
+  link.textContent = 'Аналитика';
+  link.onclick = event => {
+    event.preventDefault();
+    askWayfarerMetrics();
+  };
+  document.querySelector('article small')?.append(' · ', link);
+
+  let choice;
+  try {
+    choice = localStorage.getItem(metricsChoice);
+  } catch {
+    // Можно спросить согласие и при отключённом хранилище.
+  }
+
+  if (choice === 'yes') startWayfarerMetrics();
+  else if (choice !== 'no') askWayfarerMetrics();
+}
