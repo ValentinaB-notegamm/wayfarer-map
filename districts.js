@@ -1,11 +1,12 @@
 const districts=(()=>{
  const areas=[],borders=[],byCountry=new Map()
- let selected=new Set(),ready=false
- function parse(a){
+ const selected=new Map(), locations=new WeakMap()
+ let ready=false
+ function parse(a,names){
   let j=0
   while(j<a.length){
    const land=a[j],code=String.fromCharCode(a[j++],a[j++]),n=a[j++]
-   let area={code,rings:[]}
+   let area={code,name:names[areas.length],rings:[]}
    for(let k=0;k<n;k++){
     let len=a[j++]*2,v=a.subarray(j,j+len);j+=len
     let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity
@@ -26,13 +27,25 @@ const districts=(()=>{
   }
   return yes
  }
+ function locate(p){
+  if(!ready)return null
+  const cached=locations.get(p)
+  if(cached && cached.lat===p.lat && cached.lng===p.lng && cached.code===p.c)return cached.region
+  const x=(p.lng+180)*65536/360
+  const y=(1-Math.asinh(Math.tan(p.lat*Math.PI/180))/Math.PI)*32768
+  let region=(byCountry.get(p.c)||[]).find(a=>contains(a,x,y))||areas.find(a=>contains(a,x,y))
+  if(!region && p.crimeanRegion)region=byCountry.get('RU')?.find(a=>a.name===p.crimeanRegion)
+  locations.set(p,{lat:p.lat,lng:p.lng,code:p.c,region})
+  return region
+ }
  function update(places){
   selected.clear()
   for(const p of places){
    if(p.wish)continue
-   let x=(p.lng+180)*65536/360,y=(1-Math.asinh(Math.tan(p.lat*Math.PI/180))/Math.PI)*32768
-   const region=(byCountry.get(p.c)||[]).find(a=>contains(a,x,y))||areas.find(a=>contains(a,x,y))
-   if(region)selected.add(region)
+   const region=locate(p)
+   if(!region)continue
+   if(!selected.has(region))selected.set(region,new Set())
+   selected.get(region).add(p.lat+','+p.lng)
   }
  }
  function trace(ring){
@@ -55,7 +68,7 @@ const districts=(()=>{
   const dark=rgb(land).reduce((a,b)=>a+b)<385
   const fill=regionColor(color,custom)
   g.save();g.globalAlpha=roads?.25:1;g.fillStyle=fill
-  for(const area of selected){
+  for(const area of selected.keys()){
    if(!area.rings.some(visible))continue
    if(!area.path){area.path=new Path2D();for(let a of area.rings)area.path.addPath(trace(a))}
    g.fill(area.path,'evenodd')
@@ -68,9 +81,9 @@ const districts=(()=>{
   g.restore()
  }
  async function load(){
-  let res=await fetch('districts.bin')
-  if(!res.ok)throw Error('districts')
-  parse(new Float32Array(await res.arrayBuffer()))
+  let [res,labels]=await Promise.all([fetch('districts.bin'),fetch('district-names.json')])
+  if(!res.ok||!labels.ok)throw Error('districts')
+  parse(new Float32Array(await res.arrayBuffer()),await labels.json())
  }
- return {load,update,paint,regionColor,get ready(){return ready}}
+ return {load,update,locate,selected,paint,regionColor,get ready(){return ready}}
 })()
