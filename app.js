@@ -79,7 +79,32 @@ function path(lines,close=true){let p=new Path2D();for(let line of lines){line.f
 async function json(n){return (await fetch(n+'.json')).json()}
 async function init(){
 icons();try{let r=indexedDB.open('meridian',1);r.onupgradeneeded=()=>r.result.createObjectStore('maps');await new Promise((ok,no)=>{r.onerror=no;r.onsuccess=()=>{db=r.result;let a=db.transaction('maps').objectStore('maps').get('v1');a.onsuccess=()=>{if(a.result)data=a.result;ok()};a.onerror=no}})}catch{toast('Хранилище недоступно')}
-districts.load().then(()=>{districts.update(data.places);schedule()}).catch(()=>toast("Не удалось загрузить регионы. Обновите страницу."));render(false);fit();[atlas,cities,water,codes,regions]=await Promise.all(['atlas','cities','water','countries','regions'].map(json));paths=atlas.map(a=>path(a[4].flat()));lakes=path(water[0]);rivers=path(water[1],false);all=cities;schedule();document.fonts.ready.then(schedule);all=cities.concat(await json('small'));schedule();if($('q').value)search()}
+districts.load().then(()=>{render(false)}).catch(()=>toast("Не удалось загрузить регионы. Обновите страницу."));render(false);fit();[atlas,cities,water,codes,regions]=await Promise.all(['atlas','cities','water','countries','regions'].map(json));paths=atlas.map(a=>path(a[4].flat()));lakes=path(water[0]);rivers=path(water[1],false);all=cities;schedule();document.fonts.ready.then(schedule);all=cities.concat(await json('small'));schedule();if($('q').value)search()}
+// The travel journal groups Crimean places under Russia for its own totals.
+function travelCountry(p){
+ if(p.c==='RU')return 'RU'
+ if(p.crimeanRegion)return 'RU'
+ if(p.lng>=32 && p.lng<=37 && p.lat>=44 && p.lat<=47){
+  const area=districts.locate(p)
+  if(area?.code==='RU' && ['Крым','Севастополь'].includes(area.name))return 'RU'
+ }
+ return p.c
+}
+function catalogPlace(row){
+ const [name,,c,lat,lng,region]=row
+ const crimeanRegion=c==='UA' && ({'11':'Крым','20':'Севастополь'})[region]
+ return {name,c:crimeanRegion?'RU':c,lat,lng,...(crimeanRegion?{crimeanRegion}:{})}
+}
+let cityHits=[]
+function cityAt(x,y){
+ let nearest=null,best=Infinity
+ for(const hit of cityHits){
+  const distance=Math.hypot(hit.x-x,hit.y-y)
+  if(distance<=16 && distance<best){nearest=hit;best=distance}
+ }
+ if(nearest)return nearest.row
+ return cityHits.find(hit=>Math.abs(x-hit.x)<=hit.width/2 && Math.abs(y-hit.y-10)<=hit.height/2)?.row
+}
 function schedule(){if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;if(!paths)return;let a=$('art'),d=Math.min(devicePixelRatio,2),{x,y}=map.getSize();a.width=x*d;a.height=y*d;draw(a.getContext('2d'),d);refreshCursor()})}}
 function point(lat,lng){return map.latLngToContainerPoint([lat,lng])}
 function drawScale(g,w,h,out){
@@ -99,7 +124,7 @@ function drawScale(g,w,h,out){
  g.strokeStyle='#23394c';g.lineWidth=1.6;g.beginPath();g.moveTo(start,y-13);g.lineTo(start,y-7);g.lineTo(start+len,y-7);g.lineTo(start+len,y-13);g.moveTo(start+len/2,y-7);g.lineTo(start+len/2,y-11);g.stroke();g.restore()
 }
 function draw(g,d,out=false){
-let {x:w,y:h}=map.getSize(),z=map.getZoom(),s=2**(z-8),o=map.project(map.getCenter()).subtract([w/2,h/2]),[sea,land,green,pin,star,line]=data.colors,night=parseInt(land.slice(1,3),16)<115,ink=night?'#f5f6ff':'#344959',visited=new Set(data.places.filter(p=>!p.wish).map(p=>p.c)),boxes=[],tiles=[...$('map').querySelectorAll('img.leaflet-tile-loaded')].filter(t=>t.naturalWidth),roads=Math.round(z)>=STREET_LEVEL&&tiles.length>0
+let {x:w,y:h}=map.getSize(),z=map.getZoom(),s=2**(z-8),o=map.project(map.getCenter()).subtract([w/2,h/2]),[sea,land,green,pin,star,line]=data.colors,night=parseInt(land.slice(1,3),16)<115,ink=night?'#f5f6ff':'#344959',visited=new Set(data.places.filter(p=>!p.wish).map(travelCountry)),boxes=[],tiles=[...$('map').querySelectorAll('img.leaflet-tile-loaded')].filter(t=>t.naturalWidth),roads=Math.round(z)>=STREET_LEVEL&&tiles.length>0
 g.scale(d,d);g.textAlign='center';g.textBaseline='middle'
 if(!roads||out){g.fillStyle=sea;g.fillRect(0,0,w,h)}
 if(roads&&out){let rect=$('map').getBoundingClientRect();for(let t of tiles){let a=t.getBoundingClientRect();g.drawImage(t,a.left-rect.left,a.top-rect.top,a.width+.5,a.height+.5)}}
@@ -109,14 +134,14 @@ districts.paint(g,s,o,w,h,z,roads,green,land,data.regionColor)
 if(!roads){if(terrain.naturalWidth&&z<STREET_LEVEL){g.globalCompositeOperation='multiply';g.globalAlpha=.69;g.drawImage(terrain,0,0,65536,65536);g.globalCompositeOperation='source-over';g.globalAlpha=1}g.fillStyle=sea;g.fill(lakes);g.save();g.strokeStyle=sea;g.lineWidth=(z<4?1.05:1.25)/s;g.lineJoin='round';g.lineCap='round';g.stroke(rivers);g.globalAlpha=night?.32:.19;g.strokeStyle=night?'#97dfff':'#29688b';g.stroke(rivers);g.restore()}
 g.globalAlpha=1
 g.lineJoin='round'
-for(let [width,color] of [[2.5,'rgba(255,255,255,.68)'],[1.3,'#617584']]){
+for(let [width,color] of [[3.1,'rgba(255,255,255,.80)'],[1.65,'#536979']]){
  g.lineWidth=width/s
  g.strokeStyle=color
  paths.forEach((path,i)=>{if(visited.has(atlas[i][0]))g.stroke(path)})
 }
 g.restore()
 function space(x,y,wid,ht,force=false){let a=[x-wid/2,y-ht/2,x+wid/2,y+ht/2];if(!force&&boxes.some(b=>a[0]<b[2]&&a[1]<b[3]&&a[2]>b[0]&&a[3]>b[1]))return false;boxes.push(a);return true}
-let pins=data.places.map(p=>({...point(p.lat,p.lng),p}));if(!out)hit=[]
+let pins=data.places.map(p=>({...point(p.lat,p.lng),p}));if(!out){hit=[];cityHits=[]}
 for(let r of data.routes){let pts=r.ids.map(id=>pins.find(a=>a.p.id===id)).filter(Boolean);g.beginPath();pts.forEach(({x,y},i)=>{if(!i)return g.moveTo(x,y);let a=pts[i-1];g.quadraticCurveTo((x+a.x)/2+(y-a.y)*.18,(y+a.y)/2-(x-a.x)*.18,x,y)});g.lineWidth=4;g.strokeStyle='#ffffffc0';g.stroke();g.lineWidth=2.4;g.setLineDash([6,5]);g.strokeStyle=line;g.stroke();g.setLineDash([])}
 const scalePin=setting('markerSize')/100,fs=setting('labelSize'),baseScale=setting('atlasSize')/100,alpha=1-setting('transparency')/100
 const historic=land==='#f3e2bd',typeface=data.font
@@ -136,7 +161,7 @@ for(let {x,y,p} of pins){
  if(!out)hit.push({x,y,p,pos,wid,hh,offset,radius:Math.max(14,19*scalePin)})
 }
 if(!roads){
-function label(x,y,t,size,type){size=Math.round(size*baseScale);if(x<0||x>w||y<0||y>h)return;g.font=(type===2?'italic ':type?'800 ':'600 ')+size+'px '+(type===2?'Georgia':typeface);if(!space(x,y,g.measureText(t).width+12,size+9))return;g.lineWidth=3;g.strokeStyle=night?'#1f304b99':'#ffffff88';g.strokeText(t,x,y);g.fillStyle=type===2?(night?'#86aec9':'#457d9b'):ink;g.fillText(t,x,y);if(!type){g.beginPath();g.arc(x,y-10,2,0,7);g.fill()}}
+function label(x,y,t,size,type,row){size=Math.round(size*baseScale);if(x<0||x>w||y<0||y>h)return;g.font=(type===2?'italic ':type?'800 ':'600 ')+size+'px '+(type===2?'Georgia':typeface);if(!space(x,y,g.measureText(t).width+12,size+9))return;g.lineWidth=3;g.strokeStyle=night?'#1f304b99':'#ffffff88';g.strokeText(t,x,y);g.fillStyle=type===2?(night?'#86aec9':'#457d9b'):ink;g.fillText(t,x,y);if(!type){g.beginPath();g.arc(x,y-10,2.9,0,Math.PI*2);g.strokeStyle=night?'#253348':'#fff';g.lineWidth=1;g.stroke();g.fill();if(!out)cityHits.push({x,y:y-10,width:g.measureText(t).width,height:size+4,row})}}
 const waterInk=(()=>{
  const [r,g,b]=[1,3,5].map(i=>parseInt(sea.slice(i,i+2),16))
  return r*.299+g*.587+b*.114<132?'#bcdfef':historic?'#475d53':'#305e77'
@@ -159,7 +184,7 @@ for(const [title,lat,lon,min,max=9.5] of seaLabels){
  g.restore()
 }
 for(let [c,n,[a,b],m] of atlas)if(m<=z+.25&&n)label(a*s-o.x,b*s-o.y,n.toUpperCase(),m<3?13:11,1)
-let pool=z>=7?all:cities,center=map.getCenter(),dx=(w+20)*180/(s*65536),dy=(h+30)*180/(s*65536);for(let i=0;i<Math.min(pool.length,z<3?80:z<4?450:z<5?1800:z<6?5500:pool.length);i++){let row=pool[i];if(Math.abs(row[4]-center.lng)>dx||Math.abs(row[3]-center.lat)>dy)continue;let [n,,c,a,b]=row;let {x,y}=point(a,b);label(x,y+10,n,11,0)}}
+let pool=z>=7?all:cities,center=map.getCenter(),dx=(w+20)*180/(s*65536),dy=(h+30)*180/(s*65536);for(let i=0;i<Math.min(pool.length,z<3?80:z<4?450:z<5?1800:z<6?5500:pool.length);i++){let row=pool[i];if(Math.abs(row[4]-center.lng)>dx||Math.abs(row[3]-center.lat)>dy)continue;let [n,,c,a,b]=row;let {x,y}=point(a,b);label(x,y+10,n,11,0,row)}}
 for(let {x,y,p} of pins){if(x<-45||x>w+45||y<-45||y>h+85)continue;g.save();g.translate(x,y-offset);g.scale(scalePin,scalePin);g.fillStyle=p.wish?star:pin;g.strokeStyle='white';g.lineWidth=2;g.shadowBlur=5*d;g.shadowColor='#15243066';g.shadowOffsetY=2*d;g.beginPath();if(data.shape==='Звезда'){
  for(let k=0;k<10;k++){let a=k*Math.PI/5,r=k%2?8:17;g.lineTo(Math.sin(a)*r,-2-Math.cos(a)*r)}
  g.closePath();g.lineJoin='round'
@@ -178,10 +203,10 @@ modal.onclick=e=>{if(e.target===modal&&e.target.closest('dialog')&&!modal.matche
 function plural(n,a,b,c){return n%100>=11&&n%100<=14?c:n%10===1?a:n%10>=2&&n%10<=4?b:c}
 function render(store=true,goal){
 if(districts.ready)districts.update(data.places)
-let n=seen().length,k=new Set(seen().map(p=>p.c).filter(Boolean)).size,m=data.routes.length
-$('summary').innerHTML=[['map-pin',n,plural(n,'место','места','мест')],['globe',k,plural(k,'страна','страны','стран')],['route',m,plural(m,'маршрут','маршрута','маршрутов')]].map(([i,a,b])=>'<span>'+ic(i)+'<b>'+a+'</b>'+b+'</span>').join('')
+let n=seen().length,k=new Set(seen().map(travelCountry).filter(Boolean)).size,m=data.routes.length
+$('summary').innerHTML=[['map-pin',n,plural(n,'место','места','мест')],['globe',k,plural(k,'страна','страны','стран')],['layers',districts.ready?districts.selected.size:'…',plural(districts.selected.size,'регион','региона','регионов')],['route',m,plural(m,'маршрут','маршрута','маршрутов')]].map(([i,a,b])=>'<span>'+ic(i)+'<b>'+a+'</b>'+b+'</span>').join('')
 $('tabs').innerHTML=['Посещены','В планах'].map((v,i)=>btn(v+' <b>'+(i?data.places.length-n:n)+'</b>','wish='+!!i+';render(false)',!!i===wish?'sel':'')).join('')
-$('list').innerHTML=data.places.map((p,i)=>p.wish!==wish?'':btn((p.photos.length?'<img class="thumb" src="'+esc(p.photos[0])+'">':'<span class="thumb">'+ic('map-pin')+'</span>')+'<span><strong>'+esc(p.name)+'</strong><span class="sub">'+esc(country(p.c))+'</span></span><span class="date">'+(p.date?new Date(p.date+'T12:00').toLocaleDateString('ru',{day:'numeric',month:'short',year:'numeric'}).replace(' г.',''):ic('chevron-right'))+'</span>','focusPlace('+i+')','entry')).join('')||'<p>Найдите место через поиск или нажмите на карту.</p>'
+$('list').innerHTML=data.places.map((p,i)=>p.wish!==wish?'':btn((p.photos.length?'<img class="thumb" src="'+esc(p.photos[0])+'">':'<span class="thumb">'+ic('map-pin')+'</span>')+'<span><strong>'+esc(p.name)+'</strong><span class="sub">'+esc(country(travelCountry(p)))+'</span></span><span class="date">'+(p.date?new Date(p.date+'T12:00').toLocaleDateString('ru',{day:'numeric',month:'short',year:'numeric'}).replace(' г.',''):ic('chevron-right'))+'</span>','focusPlace('+i+')','entry')).join('')||'<p>Найдите место через поиск или нажмите на карту.</p>'
 $('foot').innerHTML=data.places.some(p=>p.demo)?'Пример карты '+btn('Убрать пример','clearDemo()'):'Сохранение в браузере '+btn('Копия карты','exportsMenu()')
 $('legend').innerHTML='<i style="background:'+data.colors[3]+'"></i><span>Посещено</span><i style="background:'+data.colors[4]+'"></i><span>В планах</span><i style="width:24px;border-radius:0;height:0;border-top:2px dashed '+data.colors[5]+'"></i><span>Маршрут</span>'
 icons();schedule();if(store)save(goal)}
@@ -193,9 +218,9 @@ function add(){if($('q').value.trim()&&matches.length)return choose(0);$('q').fo
 function pick(){document.querySelector('aside').classList.remove('open');$('results').innerHTML='';toast('Нажмите на нужную точку карты')}
 let matches=[],delay
 function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()}
-function search(){let v=norm($('q').value);matches=[];if(!v){$('results').innerHTML='';return}let rest=[];for(let a of all){let n=norm(a[0]),b=norm(a[1]);if(n===v||b===v)matches.push(a);else if(rest.length<12&&(n.startsWith(v)||b.startsWith(v)))rest.push(a);if(matches.length>=10)break}matches=matches.concat(rest).slice(0,10);$('results').innerHTML=matches.map(([n,b,c,x,y,r],i)=>btn('<span>'+esc(n)+'<span class="sub">'+esc([country(c),regions[c+'.'+r]].filter(Boolean).join(' · '))+'</span></span>','choose('+i+')')).join('')||btn('Указать место на карте','pick()')}
+function search(){let v=norm($('q').value);matches=[];if(!v){$('results').innerHTML='';return}let rest=[];for(let a of all){let n=norm(a[0]),b=norm(a[1]);if(n===v||b===v)matches.push(a);else if(rest.length<12&&(n.startsWith(v)||b.startsWith(v)))rest.push(a);if(matches.length>=10)break}matches=matches.concat(rest).slice(0,10);$('results').innerHTML=matches.map((row,i)=>{const [n,b,c,x,y,r]=row,place=catalogPlace(row);return btn('<span>'+esc(n)+'<span class="sub">'+esc([country(travelCountry(place)),place.crimeanRegion||regions[c+'.'+r]].filter(Boolean).join(' · '))+'</span></span>','choose('+i+')')}).join('')||btn('Указать место на карте','pick()')}
 $('q').oninput=()=>{clearTimeout(delay);delay=setTimeout(search,160)};$('q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(delay);search();add()}if(e.key==='Escape')$('results').innerHTML=''};document.addEventListener('click',e=>{if(!e.target.closest('.search,.orange'))$('results').innerHTML=''})
-function choose(i){clearTimeout(delay);let [name,,c,lat,lng]=matches[i];$('q').value='';$('results').innerHTML='';document.querySelector('aside').classList.remove('open');map.setView([lat,lng],6);edit({name,c,lat,lng,wish,photos:[]})}
+function choose(i){clearTimeout(delay);const place=catalogPlace(matches[i]);let {lat,lng}=place;$('q').value='';$('results').innerHTML='';document.querySelector('aside').classList.remove('open');map.setView([lat,lng],6);edit({...place,wish,photos:[]})}
 function mapHit(x,y){
  return hit.find(a=>Math.hypot(a.x-x,a.y-a.offset-y)<a.radius||
    a.pos&&Math.abs(x-a.pos[0])<a.wid/2&&Math.abs(y-a.pos[1])<a.hh/2+1)
@@ -203,7 +228,7 @@ function mapHit(x,y){
 const surface=$('map')
 let hoverPoint=null,draggingMap=false
 function refreshCursor(){
- surface.classList.toggle('over-place',!!(hoverPoint&&!draggingMap&&mapHit(hoverPoint.x,hoverPoint.y)))
+ surface.classList.toggle('over-place',!!(hoverPoint&&!draggingMap&&(mapHit(hoverPoint.x,hoverPoint.y)||cityAt(hoverPoint.x,hoverPoint.y))))
 }
 surface.addEventListener('pointermove',e=>{
  if(e.pointerType==='touch')return
@@ -235,10 +260,13 @@ surface.addEventListener('pointerdown',e=>{
 })
 map.on('click',e=>{if(!paths)return;let {x,y}=e.containerPoint,p=mapHit(x,y);if(p)return edit(p.p)
 
+const visibleCity=cityAt(x,y)
+if(visibleCity)return edit({...catalogPlace(visibleCity),wish,photos:[]})
 let {lat,lng}=e.latlng,near=null,dist=Math.min(.12,14*360/(256*2**map.getZoom()));for(let t of all){if(Math.abs(t[3]-lat)>dist)continue;let h=Math.hypot(t[3]-lat,(t[4]-lng)*Math.cos(lat*Math.PI/180));if(h<dist){near=t;dist=h}}
-let xy=map.project(e.latlng,8),g=document.createElement('canvas').getContext('2d'),idx=paths.findIndex(a=>g.isPointInPath(a,xy.x,xy.y,'evenodd'));edit({lat,lng,name:near?.[0]||$('q').value,c:near?.[2]||atlas[idx]?.[0]||'',wish,photos:[]})})
+if(near)return edit({...catalogPlace(near),wish,photos:[]});
+let xy=map.project(e.latlng,8),g=document.createElement('canvas').getContext('2d'),idx=paths.findIndex(a=>g.isPointInPath(a,xy.x,xy.y,'evenodd'));edit({lat,lng,name:$('q').value,c:atlas[idx]?.[0]||'',wish,photos:[]})})
 let draft
-function edit(p){if(!codes)return toast('Карта загружается');draft=structuredClone(p);show(p.id?'Место на карте':'Добавить место','<form id="place">'+lab('Название','<input id="name" maxlength="90" required value="'+esc(p.name)+'">')+lab('Страна','<select id="code">'+opts([['','Без страны'],...Object.keys(codes).map(k=>[k,country(k)]).sort((a,b)=>a[1].localeCompare(b[1],'ru'))],p.c)+'</select>')+'<div class="flex">'+lab('Статус','<select id="status">'+opts([['0','Посещено'],['1','В планах']],p.wish?'1':'0')+'</select>')+lab('Дата поездки','<input type="date" id="date" value="'+esc(p.date)+'">')+'</div>'+lab('Впечатления','<textarea rows="3" id="notes" placeholder="Что запомнилось?">'+esc(p.notes)+'</textarea>')+'<div class="photos" id="photos"></div><p>'+p.lat.toFixed(5)+', '+p.lng.toFixed(5)+(p.demo?' · Изменённая запись станет вашей':'')+'</p><div class="row">'+(p.id?btn('Удалить','del()','danger'):'')+'<button id="submit" class="orange">Сохранить</button></div></form>');photos()
+function edit(p){if(!codes)return toast('Карта загружается');draft=structuredClone(p);show(p.id?'Место на карте':'Добавить место','<form id="place">'+lab('Название','<input id="name" maxlength="90" required value="'+esc(p.name)+'">')+lab('Страна','<select id="code">'+opts([['','Без страны'],...Object.keys(codes).map(k=>[k,country(k)]).sort((a,b)=>a[1].localeCompare(b[1],'ru'))],travelCountry(p))+'</select>')+'<div class="flex">'+lab('Статус','<select id="status">'+opts([['0','Посещено'],['1','В планах']],p.wish?'1':'0')+'</select>')+lab('Дата поездки','<input type="date" id="date" value="'+esc(p.date)+'">')+'</div>'+lab('Впечатления','<textarea rows="3" id="notes" placeholder="Что запомнилось?">'+esc(p.notes)+'</textarea>')+'<div class="photos" id="photos"></div><p>'+p.lat.toFixed(5)+', '+p.lng.toFixed(5)+(p.demo?' · Изменённая запись станет вашей':'')+'</p><div class="row">'+(p.id?btn('Удалить','del()','danger'):'')+'<button id="submit" class="orange">Сохранить</button></div></form>');photos()
 $('place').onsubmit=e=>{e.preventDefault();let name=$('name').value.trim();if(!name)return;let v={...draft,id:p.id||uid(),demo:false,name,c:$('code').value,date:$('date').value,notes:$('notes').value,wish:$('status').value==='1'};if(p.id)Object.assign(p,v);else data.places.unshift(v);wish=v.wish;modal.close();render(true,p.id?null:'place_added');$('list').scrollTop=0}}
 function photos(){$('photos').innerHTML=draft.photos.map((s,i)=>'<div><img src="'+esc(s)+'">'+btn('Убрать фото','draft.photos.splice('+i+',1);photos()','danger')+'</div>').join('')}
 function del(){if(confirm(draft.photos.length?'Удалить место и его фотографии?':'Удалить место?')){data.places=data.places.filter(p=>p.id!==draft.id);clean();modal.close();render()}}
@@ -251,7 +279,14 @@ function step(){if(trip.ids.at(-1)!==$ ('sel').value)trip.ids.push($('sel').valu
 function up(i){trip.ids.splice(i-1,0,trip.ids.splice(i,1)[0]);steps()}
 function finish(i){if(trip.ids.length<2)return alert('Добавьте минимум две остановки');trip.name=$('rname').value.trim()||'Моё путешествие';trip.demo=false;if(i<0)data.routes.push(trip);else data.routes[i]=trip;render(true,'route_saved');fit();routes()}
 function dropRoute(i){if(confirm('Удалить маршрут?')){data.routes.splice(i,1);render();routes()}}
-function stats(){let a=seen(),counts={};for(let p of a)counts[p.c]=(counts[p.c]||0)+1;show('Статистика','<p>Посещено мест — '+a.length+' · В планах — '+(data.places.length-a.length)+'<br>Маршрутов — '+data.routes.length+'<br>По прямой между остановками — '+data.routes.reduce((s,r)=>s+distance(r),0).toLocaleString('ru')+' км</p><h3>Посещённые места по странам</h3>'+Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([c,n])=>'<div class="row">'+esc(country(c)||'Без страны')+'<progress max="'+a.length+'" value="'+n+'"></progress>'+n+'</div>').join('')+(a.some(p=>p.demo)?'<p>Включены места из примера.</p>':''))}
+function regionStats(){
+ const rows=[...districts.selected].sort(([a,x],[b,y])=>y.size-x.size||a.name.localeCompare(b.name,'ru'))
+ if(!rows.length)return ''
+ return '<h3>Посещённые населённые пункты по регионам</h3>'+rows.map(([area,places])=>
+  '<div class="row"><span>'+esc(area.name)+'<span class="sub">'+esc(country(area.code))+'</span></span><b>'+places.size+'</b></div>'
+ ).join('')
+}
+function stats(){let a=seen(),counts={};for(let p of a)counts[travelCountry(p)]=(counts[travelCountry(p)]||0)+1;show('Статистика','<p>Посещено мест — '+a.length+' · В планах — '+(data.places.length-a.length)+'<br>Маршрутов — '+data.routes.length+'<br>По прямой между остановками — '+data.routes.reduce((s,r)=>s+distance(r),0).toLocaleString('ru')+' км</p><h3>Посещённые места по странам</h3>'+Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([c,n])=>'<div class="row">'+esc(country(c)||'Без страны')+'<progress max="'+a.length+'" value="'+n+'"></progress>'+n+'</div>').join('')+regionStats()+(a.some(p=>p.demo)?'<p>Включены места из примера.</p>':''))}
 const fonts=['M','Georgia','Arial','Verdana'],shapes=['Капля','Круг','Ромб','Звезда','Булавка']
 function colorControls(){
  return ['Вода','Суша','Посещённые страны','Посещено','В планах','Маршрут'].map((n,i)=>{
